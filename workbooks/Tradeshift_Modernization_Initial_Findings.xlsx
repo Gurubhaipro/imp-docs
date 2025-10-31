@@ -1,0 +1,70 @@
+### Sheet: Executive_Summary
+Section,Item,Details
+Summary,,"(Update after each workshop)"
+Recommended_approach,,"Strangler / Rewrite / Replatform / Hybrid"
+Key_blockers,,
+Immediate_actions,Owner,Due Date
+Notes,,
+
+### Sheet: Workshop_Summaries
+Workshop#,Week,Session,Date/Time,Attendees,Goals,Topics_Covered,Key_Discoveries,Decisions,Open_Questions,Action_Items
+1,1,1,,"Product Owner; Mainframe SME; Architect","Understand batch cadence","Batch jobs, JCL, DB2","120 scheduled JCL jobs; heavy DB2 usage","Prioritize payment flows","Obtain DB2 schema & copybooks","Bob; Provide schema; 2025-10-09"
+
+### Sheet: Component_Inventory
+ID,Name/Module,Owner/SME,Language/Tech,Function/Capability,Interfaces,Criticality,Notes
+C001,Payment Settlement,Bob,COBOL/DB2,"Settle payments","MQ -> ClearingHouse; DB2",High,"Contains stored procedures"
+
+### Sheet: Batch_JCL_Inventory
+Job_Name,JCL_Datasets,Schedule,Inputs,Outputs,Dependencies,Avg_Run_Time,Failure_Modes_Retries,Estimated_COBOL_Lines,Owner/SME
+BATCH_SETTLE,USER.JCL.SETTLE,Daily 02:00,"Flat files; DB2 queries","Settlement reports; MQ messages","BATCH_PREP -> BATCH_SETTLE","2h","DB2 lock contention; auto-retry 3","~12k",Bob
+
+### Sheet: Rule_Engine_Inventory
+RuleSet_Name,Engine,Invoked_By,Volume_QPS,Business_Owner,Sample_Rule_Complexity,Recommended_Migration_Approach,Notes
+PricingRules,Custom,in-house app,10,Product,High,"Rewrite to Drools/DMN or decision microservice","Rules embedded in COBOL"
+
+### Sheet: Database_Inventory
+Database_Schema,Representative_Tables,Size_GB,Access_Patterns,Stored_Procedures,Triggers,Referential_Constraints,Candidate_Target,Notes
+TRD_DB,"TXNS;ACCOUNTS;SETTLEMENT",1200,"OLTP + nightly batch","sp_settle; sp_reconcile",Yes,"FKs across many tables","Azure SQL MI or PostgreSQL","Large table scans in batch"
+
+### Sheet: Messaging_Integration_Inventory
+Type,Name/Topic/Queue,Producers,Consumers,Message_Format,Retention,Throughput_Latency,Recommended_Target,Notes
+IBM_MQ,QUEUE.PAYMENTS,COBOL_APP,ClearingSvc,COBOL_COPYBOOK,Durable,500 msg/s,"Event Hubs or Service Bus","Synchronous patterns exist"
+
+### Sheet: Interfaces_APIs_Inventory
+Partner_Name,Protocol,Endpoint,SLAs,Security_Requirements,Data_Contract_Location,Notes
+ClearingHouse,MQ,QUEUE.CLEAR,24/7,Mutual TLS,repo:/contracts/clearinghouse,"Partner only supports MQ"
+
+### Sheet: Target_Architecture_Mapping
+Legacy_Item,Candidate_Microservice,Azure_Service,Notes,Pattern
+Payment Settlement,Payment-settlement-svc,"AKS (Spring Boot); ACR; Azure SQL MI","Anti-corruption layer for copybook",Strangler
+Batch Job BATCH_SETTLE,settlement-cron,"AKS CronJob or Azure Batch","Reimplement logic as microservices",CronJob
+
+### Sheet: NFRs
+Capability,SLA,Availability_Target,RTO,RPO,Performance_Latency,Scalability_Target,Retention,Notes
+Payments,99.95%,Multi-region,1h,15m,"P95 < 200ms","Scale to 1000 req/s","7 years","PCI scope TBD"
+
+### Sheet: Security_Compliance
+Area,Requirement,Current_State,Gaps,Recommended_Remediation,Owner,Due_Date
+Data_Encryption,At rest & in transit,Partial,Rest not encrypted,"Enable TDE; TLS",SecurityTeam,2025-11-30
+
+### Sheet: Migration_Strategies
+Component,Recommended_Strategy,Justification,Risk_Level,Suggested_Wave,Notes
+Payment Settlement,Strangler,"Minimize risk and enable iterative delivery",High,1,"Dual-write during coexistence"
+Batch Jobs,Refactor/Rewrite,"Batch tasks better as microservices/pipelines",Medium,2,"Rebuild scheduling and orchestration"
+
+### Sheet: Scoring_Model
+Component,Business_Criticality(1-5),Technical_Complexity(1-5),Data_Complexity(1-5),Integration_Complexity(1-5),Migration_Risk(1-5),Weighted_Score,Wave,Recommended_Approach
+Payment Settlement,5,4,5,5,5,?,1,Strangler
+
+### Sheet: Action_Items
+ID,Description,Owner,Due_Date,Priority,Status,Notes
+AI-001,Collect DB2 schema,Bob,2025-11-03,High,Open,"Include sample data"
+
+### Sheet: Deliverables_NextSteps
+Timeline,Deliverable,Owner,Target_Date,Dependencies,Status,Notes
+End_of_Workshops,Completed Inventories,ArchitectureTeam,2025-11-28,"SME inputs, JCL list",In Progress,"Prioritize payment module"
+
+### Sheet: Appendix_Templates
+Template_Name,Description,Location_or_Instructions,Notes
+Component_Inventory_Template,CSV template for components,"Sheet: Component_Inventory",Use for workshop data entry
+ADR_Template,Architecture Decision Record,"Append ADR rows in Workshop_Summaries or new sheet",
